@@ -31,3 +31,10 @@ Todo vive en `src/recetas.json`. Después de editarlo hay que volver a compilar 
 - `recetas[].pesoFinalReferencia`: peso horneado aproximado, sólo informativo.
 
 Las cantidades se calculan a precisión completa y se redondean al mostrarlas.
+
+## Publicación (PWA)
+
+- `npm run build` produce `dist/index.html`, el archivo único para uso local o para mandar por chat.
+- `npm run build:pwa` produce `docs/` con el HTML más `manifest.json`, `sw.js` y los íconos. GitHub Pages sirve esa carpeta como PWA, con HTTPS y funcionamiento sin red después de la primera visita.
+- La app publicada está en https://piousp.github.io/pan/ y se instala desde el navegador del teléfono.
+- Para publicar un cambio: `npm run build:pwa`, y commit y push de `docs/`. El service worker toma la versión nueva en la siguiente visita con red.
