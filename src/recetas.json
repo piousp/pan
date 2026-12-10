@@ -1,0 +1,291 @@
+{
+  "masasMadres": {
+    "regular": {
+      "nombre": "regular",
+      "hidratacionPct": 100,
+      "azucarPct": 0,
+      "liquido": "agua",
+      "harina": "harinaIntegral"
+    },
+    "dulce": {
+      "nombre": "dulce",
+      "hidratacionPct": 100,
+      "azucarPct": 30,
+      "liquido": "leche",
+      "harina": "harinaIntegral"
+    }
+  },
+  "ingredientes": {
+    "harinaIntegral": { "nombre": "Harina integral", "unidad": "g" },
+    "agua": { "nombre": "Agua", "unidad": "g", "liquido": true },
+    "leche": { "nombre": "Leche", "unidad": "g", "liquido": true },
+    "huevo": { "nombre": "Huevo", "unidad": "g" },
+    "azucar": { "nombre": "Azúcar", "unidad": "g" },
+    "sal": { "nombre": "Sal", "unidad": "g" },
+    "mantequilla": { "nombre": "Mantequilla", "unidad": "g" },
+    "lechePolvo": { "nombre": "Leche en polvo", "unidad": "g" },
+    "curcuma": { "nombre": "Cúrcuma", "unidad": "g" },
+    "aceite": { "nombre": "Aceite de oliva", "unidad": "g" },
+    "arroz": { "nombre": "Arroz cocido", "unidad": "g" },
+    "mozzarella": { "nombre": "Mozzarella", "unidad": "g" },
+    "feta": { "nombre": "Feta", "unidad": "g" },
+    "huevoUnidad": { "nombre": "Huevo", "unidad": "unidad" },
+    "curry": { "nombre": "Curry", "unidad": "g" },
+    "panko": { "nombre": "Panko", "unidad": "g" },
+    "cremaQueso": { "nombre": "Crema de queso", "unidad": "g" },
+    "mantequillaAjo": { "nombre": "Mantequilla de ajo", "unidad": "g" },
+    "aceiteBandeja": { "nombre": "Aceite para la bandeja", "unidad": "g" }
+  },
+  "recetas": [
+    {
+      "id": "shokupan",
+      "nombre": "Shokupan",
+      "unidad": { "singular": "pullman", "plural": "pullmans" },
+      "pieza": { "singular": "pan", "plural": "panes" },
+      "piezasPorUnidad": 1,
+      "gramosMasaUnidad": 1460,
+      "pesoFinalReferencia": 1200,
+      "mmPct": 25,
+      "mezclaMm": { "regular": 0, "dulce": 1 },
+      "anadidos": [
+        { "id": "agua", "pct": 59.4, "liquido": true },
+        { "id": "lechePolvo", "pct": 10 },
+        { "id": "azucar", "pct": 5 },
+        { "id": "sal", "pct": 2 },
+        { "id": "mantequilla", "pct": 7 }
+      ],
+      "componentes": [],
+      "proceso": "Autólisis 30 min de harina, agua y leche en polvo. Masa madre, azúcar y sal; amasado hasta gluten desarrollado y mantequilla en dos tandas. 2 h de bloque a 24-26 °C con 2-3 pliegues, 8-12 h en frío. Dividir en 3, bolear, reposo de 20 min, laminar y enrollar. Molde hasta 85%, 4-6 h a 26-28 °C. 200 °C 10 min y 180 °C 25-30 min."
+    },
+    {
+      "id": "frances",
+      "nombre": "Pan francés",
+      "unidad": { "singular": "bola", "plural": "bolas" },
+      "pieza": { "singular": "pan", "plural": "panes" },
+      "piezasPorUnidad": 1,
+      "gramosMasaUnidad": 696,
+      "pesoFinalReferencia": 600,
+      "mmPct": 25,
+      "mezclaMm": { "regular": 1, "dulce": 0 },
+      "anadidos": [
+        { "id": "agua", "pct": 62, "liquido": true },
+        { "id": "sal", "pct": 2 }
+      ],
+      "componentes": [],
+      "proceso": "Autólisis 45 min, sal y masa madre, 4-5 h de bloque a 24 °C con pliegues cada 40 min. Bola tensa, banetón y 12-16 h a 4 °C. 250 °C con vapor 20 min y 230 °C 25 min."
+    },
+    {
+      "id": "brioche",
+      "nombre": "Brioche",
+      "unidad": { "singular": "molde", "plural": "moldes" },
+      "pieza": { "singular": "pan", "plural": "panes" },
+      "piezasPorUnidad": 1,
+      "gramosMasaUnidad": 975,
+      "pesoFinalReferencia": 875,
+      "mmPct": 25,
+      "mezclaMm": { "regular": 0, "dulce": 1 },
+      "anadidos": [
+        { "id": "huevo", "pct": 50 },
+        { "id": "leche", "pct": 5, "liquido": true },
+        { "id": "azucar", "pct": 8 },
+        { "id": "sal", "pct": 2.2 },
+        { "id": "mantequilla", "pct": 45 }
+      ],
+      "componentes": [],
+      "proceso": "Mezcla sin mantequilla, 1 h de reposo en frío, mantequilla pomada en tres tandas hasta que la masa se despegue. 4-6 h de bloque a 24 °C, 12 h en frío. Formar en frío y colocar en molde. 3-4 h de leudado a 26-28 °C, pincelar huevo. 180 °C 30-35 min."
+    },
+    {
+      "id": "focaccia",
+      "nombre": "Focaccia",
+      "unidad": { "singular": "bandeja", "plural": "bandejas" },
+      "pieza": { "singular": "bandeja", "plural": "bandejas" },
+      "piezasPorUnidad": 1,
+      "gramosMasaUnidad": 693,
+      "pesoFinalReferencia": 500,
+      "mmPct": 25,
+      "mezclaMm": { "regular": 1, "dulce": 0 },
+      "anadidos": [
+        { "id": "agua", "pct": 70, "liquido": true },
+        { "id": "sal", "pct": 2.5 },
+        { "id": "aceite", "pct": 4 }
+      ],
+      "componentes": [{ "id": "aceiteBandeja", "cantidadPorPieza": 37, "unidad": "g" }],
+      "proceso": "Pliegues cada 30 min (3-4 series), 4-5 h de bloque. Bandeja aceitada, estirar sin desgasificar, 1-2 h de leudado. Hoyuelos, aceite y sal gruesa. 240 °C 18-22 min."
+    },
+    {
+      "id": "khachapuri",
+      "nombre": "Khachapuri",
+      "unidad": { "singular": "bote", "plural": "botes" },
+      "pieza": { "singular": "bote", "plural": "botes" },
+      "piezasPorUnidad": 1,
+      "gramosMasaUnidad": 254,
+      "pesoFinalReferencia": 420,
+      "mmPct": 25,
+      "mezclaMm": { "regular": 1, "dulce": 0 },
+      "anadidos": [
+        { "id": "agua", "pct": 52, "liquido": true },
+        { "id": "sal", "pct": 2 },
+        { "id": "azucar", "pct": 2 },
+        { "id": "aceite", "pct": 3 }
+      ],
+      "componentes": [
+        { "id": "mozzarella", "cantidadPorPieza": 75, "unidad": "g" },
+        { "id": "feta", "cantidadPorPieza": 38, "unidad": "g" },
+        { "id": "huevoUnidad", "cantidadPorPieza": 1, "unidad": "unidad" },
+        { "id": "mantequilla", "cantidadPorPieza": 10, "unidad": "g" }
+      ],
+      "proceso": "4 h de bloque, dividir en 255 g, reposo de 30 min, estirar en óvalo, enrollar los extremos y rellenar. 250 °C 12-15 min. Huevo crudo y mantequilla al salir."
+    },
+    {
+      "id": "shirin",
+      "nombre": "Shirin chorek",
+      "unidad": { "singular": "disco", "plural": "discos" },
+      "pieza": { "singular": "disco", "plural": "discos" },
+      "piezasPorUnidad": 1,
+      "gramosMasaUnidad": 730,
+      "pesoFinalReferencia": 650,
+      "mmPct": 25,
+      "mezclaMm": { "regular": 0, "dulce": 1 },
+      "anadidos": [
+        { "id": "huevo", "pct": 25 },
+        { "id": "leche", "pct": 20, "liquido": true },
+        { "id": "azucar", "pct": 15 },
+        { "id": "sal", "pct": 1.5 },
+        { "id": "mantequilla", "pct": 15 },
+        { "id": "curcuma", "pct": 1 }
+      ],
+      "componentes": [],
+      "proceso": "Amasado completo, 4-5 h de bloque a 24 °C y 8 h en frío. Disco de 650 g, decorar con cortes o trenzado, pincelar huevo y ajonjolí. 170-180 °C 30-35 min."
+    },
+    {
+      "id": "hamburguesa",
+      "nombre": "Pan para hamburguesa",
+      "unidad": { "singular": "paquete", "plural": "paquetes" },
+      "pieza": { "singular": "bollo", "plural": "bollos" },
+      "piezasPorUnidad": 6,
+      "gramosMasaUnidad": 659,
+      "pesoFinalReferencia": 600,
+      "mmPct": 25,
+      "mezclaMm": { "regular": 1, "dulce": 0 },
+      "anadidos": [
+        { "id": "leche", "pct": 20, "liquido": true },
+        { "id": "agua", "pct": 20, "liquido": true },
+        { "id": "huevo", "pct": 10 },
+        { "id": "azucar", "pct": 6 },
+        { "id": "sal", "pct": 2 },
+        { "id": "mantequilla", "pct": 12 },
+        { "id": "lechePolvo", "pct": 3 }
+      ],
+      "componentes": [],
+      "proceso": "Amasado hasta gluten desarrollado, 4 h de bloque a 24-26 °C. Piezas de 110 g de masa, 1.5-2 h de leudado. Pincelar leche o huevo, ajonjolí. 200 °C 15-18 min."
+    },
+    {
+      "id": "hotdog",
+      "nombre": "Pan para hot dog",
+      "unidad": { "singular": "paquete", "plural": "paquetes" },
+      "pieza": { "singular": "bollo", "plural": "bollos" },
+      "piezasPorUnidad": 6,
+      "gramosMasaUnidad": 594,
+      "pesoFinalReferencia": 540,
+      "mmPct": 25,
+      "mezclaMm": { "regular": 1, "dulce": 0 },
+      "anadidos": [
+        { "id": "leche", "pct": 25, "liquido": true },
+        { "id": "agua", "pct": 26, "liquido": true },
+        { "id": "huevo", "pct": 8 },
+        { "id": "azucar", "pct": 7 },
+        { "id": "sal", "pct": 1.8 },
+        { "id": "mantequilla", "pct": 14 },
+        { "id": "lechePolvo", "pct": 3 }
+      ],
+      "componentes": [],
+      "proceso": "Igual que hamburguesa, formando cilindros de 99 g de masa. 200 °C 14-16 min. Es el bollo más hidratado de la carta: pide amasado en máquina o pliegues."
+    },
+    {
+      "id": "bonetes",
+      "nombre": "Bonetes",
+      "unidad": { "singular": "paquete", "plural": "paquetes" },
+      "pieza": { "singular": "bolita", "plural": "bolitas" },
+      "piezasPorUnidad": 12,
+      "gramosMasaUnidad": 792,
+      "pesoFinalReferencia": 750,
+      "mmPct": 25,
+      "mezclaMm": { "regular": 0, "dulce": 1 },
+      "anadidos": [
+        { "id": "leche", "pct": 35, "liquido": true },
+        { "id": "huevo", "pct": 15 },
+        { "id": "azucar", "pct": 12 },
+        { "id": "sal", "pct": 1.5 },
+        { "id": "mantequilla", "pct": 15 },
+        { "id": "lechePolvo", "pct": 3 }
+      ],
+      "componentes": [],
+      "proceso": "Amasado completo, 4-5 h de bloque, 12 piezas de 66 g de masa. 1.5-2 h de leudado, pincelar huevo. 180 °C 18-20 min."
+    },
+    {
+      "id": "karee",
+      "nombre": "Karee-pan",
+      "unidad": { "singular": "unidad", "plural": "unidades" },
+      "pieza": { "singular": "unidad", "plural": "unidades" },
+      "piezasPorUnidad": 1,
+      "gramosMasaUnidad": 151,
+      "pesoFinalReferencia": 200,
+      "mmPct": 25,
+      "mezclaMm": { "regular": 1, "dulce": 0 },
+      "anadidos": [
+        { "id": "agua", "pct": 46, "liquido": true },
+        { "id": "azucar", "pct": 4 },
+        { "id": "sal", "pct": 2 },
+        { "id": "lechePolvo", "pct": 2 },
+        { "id": "mantequilla", "pct": 5 }
+      ],
+      "componentes": [
+        { "id": "curry", "cantidadPorPieza": 40, "unidad": "g" },
+        { "id": "panko", "cantidadPorPieza": 8, "unidad": "g" }
+      ],
+      "proceso": "Masa firme, 4 h de bloque, dividir y bolear. Curry frío y espeso, cerrar bien. Empanar y freír a 180 °C 2-3 min por lado."
+    },
+    {
+      "id": "manitas",
+      "nombre": "Manitas de pan",
+      "unidad": { "singular": "manita", "plural": "manitas" },
+      "pieza": { "singular": "dedito", "plural": "deditos" },
+      "piezasPorUnidad": 5,
+      "gramosMasaUnidad": 275,
+      "pesoFinalReferencia": 250,
+      "mmPct": 25,
+      "mezclaMm": { "regular": 1, "dulce": 0 },
+      "anadidos": [
+        { "id": "agua", "pct": 58, "liquido": true },
+        { "id": "sal", "pct": 2 },
+        { "id": "mantequilla", "pct": 10 }
+      ],
+      "componentes": [],
+      "proceso": "Pan francés con 10% de mantequilla y sin azúcar. 4 h de bloque, 5 piezas de 55 g de masa, 1.5 h de leudado. 220 °C 15-18 min."
+    },
+    {
+      "id": "coreano",
+      "nombre": "Korean garlic bread",
+      "unidad": { "singular": "bollo", "plural": "bollos" },
+      "pieza": { "singular": "bollo", "plural": "bollos" },
+      "piezasPorUnidad": 1,
+      "gramosMasaUnidad": 120,
+      "pesoFinalReferencia": 170,
+      "mmPct": 25,
+      "mezclaMm": { "regular": 0, "dulce": 1 },
+      "anadidos": [
+        { "id": "leche", "pct": 45, "liquido": true },
+        { "id": "huevo", "pct": 15 },
+        { "id": "azucar", "pct": 8 },
+        { "id": "sal", "pct": 1.8 },
+        { "id": "mantequilla", "pct": 10 },
+        { "id": "lechePolvo", "pct": 3 }
+      ],
+      "componentes": [
+        { "id": "cremaQueso", "cantidadPorPieza": 35, "unidad": "g" },
+        { "id": "mantequillaAjo", "cantidadPorPieza": 28, "unidad": "g" }
+      ],
+      "proceso": "Masa tipo milk bread, 4 h de bloque. Bollo de 120 g, 1.5 h de leudado. 180 °C 15-18 min. Abrir en gajos, inyectar crema de queso, bañar en mantequilla de ajo y gratinar 3-5 min."
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "pan",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Calculadora de recetas de pan por pedido",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test test/calculo.test.js test/formato.test.js",
+    "test:dist": "node --test test/distribucion.test.js",
+    "verificar": "npm test && npm run build && npm run test:dist",
+    "build:pwa": "vite build --config vite.config.pwa.js"
+  },
+  "dependencies": {
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "vite": "^8.4.2",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}
