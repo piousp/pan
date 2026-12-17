@@ -13,11 +13,7 @@ const etiquetaPiezas = computed(() =>
 </script>
 
 <template>
-  <div class="stats">
-    <div class="stat">
-      <span>Masa cruda</span>
-      <b>{{ g(valor.masaTotal) }}<i>g</i></b>
-    </div>
+  <div class="stats tres">
     <div class="stat chico">
       <span>Masa madre</span>
       <b>{{ n(valor.masaMadrePct, 1) }}<i>%</i></b>

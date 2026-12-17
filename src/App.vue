@@ -1,129 +1,118 @@
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import catalogo from "./recetas.json";
+import { calcularPan, calcularTanda, compararInventario, harinaDeLinea } from "./calculo.js";
 import {
-  calcularUnidades,
-  calcularPorPiezas,
-  calcularConMM,
-  calcularTanda,
-  compararInventario,
-} from "./calculo.js";
+  lineaDeReceta,
+  elegirReceta,
+  cambiarCantidad,
+  cambiarBase,
+  cambiarHarinaTotal,
+  cambiarHidratacion,
+  cambiarMm,
+  intercambiarMm,
+} from "./linea.js";
 import Resultado from "./components/Resultado.vue";
 import ResultadoTanda from "./components/ResultadoTanda.vue";
 
 const recetas = catalogo.recetas;
-const tiposMM = catalogo.masasMadres;
 const ingredientes = catalogo.ingredientes;
-
-const modo = ref("pan");
 const porId = (id) => recetas.find((r) => r.id === id);
 
-// Gramos de masa madre que pide la receta para ese pedido, con su porcentaje de partida.
-function gramosReceta(receta, cantidad, base) {
-  const resultado =
-    base === "piezas"
-      ? calcularPorPiezas(receta, tiposMM, cantidad)
-      : calcularUnidades(receta, tiposMM, cantidad);
-  if (!resultado.ok) return { regular: 0, dulce: 0 };
-  return {
-    regular: resultado.valor.masaMadre.find((d) => d.tipo === "regular")?.masa ?? 0,
-    dulce: resultado.valor.masaMadre.find((d) => d.tipo === "dulce")?.masa ?? 0,
-  };
+function redondear2(valor) {
+  return Number(valor.toFixed(2));
 }
 
-const panId = ref("shokupan");
-const panCantidad = ref(1);
-const panBase = ref("unidades");
-const panMmRegular = ref(0);
-const panMmDulce = ref(0);
-const panMmTocado = ref(false);
-const pan = computed(() => porId(panId.value));
+const modo = ref("pan");
+const panLinea = ref(lineaDeReceta(porId("shokupan")));
+const pan = computed(() => porId(panLinea.value.recetaId));
 
-function aplicarDefaultPan() {
-  const gramos = gramosReceta(pan.value, Number(panCantidad.value) || 0, panBase.value);
-  panMmRegular.value = Math.round(gramos.regular);
-  panMmDulce.value = Math.round(gramos.dulce);
-  panMmTocado.value = false;
+function cambiarRecetaPan(evento) {
+  panLinea.value = elegirReceta(porId(evento.target.value), panLinea.value);
 }
 
-watch([panId, panBase], aplicarDefaultPan, { immediate: true });
-watch(panCantidad, () => {
-  if (!panMmTocado.value) aplicarDefaultPan();
-});
-
-const panResultado = computed(() =>
-  calcularConMM(pan.value, tiposMM, Number(panCantidad.value), panBase.value, {
-    regular: Number(panMmRegular.value) || 0,
-    dulce: Number(panMmDulce.value) || 0,
-  }),
-);
-
-function nuevaLinea(recetaId, cantidad) {
-  const receta = porId(recetaId);
-  const gramos = gramosReceta(receta, cantidad, "unidades");
-  return {
-    recetaId,
-    cantidad,
-    base: "unidades",
-    mmRegular: Math.round(gramos.regular),
-    mmDulce: Math.round(gramos.dulce),
-    tocado: false,
-  };
+function cambiarHarinaPan(evento) {
+  panLinea.value = cambiarHarinaTotal(pan.value, panLinea.value, Number(evento.target.value));
 }
 
-const lineas = ref([nuevaLinea("coreano", 2)]);
+function cambiarHidratacionPan(evento) {
+  panLinea.value = cambiarHidratacion(panLinea.value, Number(evento.target.value));
+}
+
+function cambiarMmPan(tipo, evento) {
+  panLinea.value = cambiarMm(panLinea.value, tipo, Number(evento.target.value) || 0);
+}
+
+const panResultado = computed(() => calcularPan(pan.value, catalogo, panLinea.value));
+
+const lineas = ref([lineaDeReceta(porId("coreano"), 2)]);
 const conInventario = ref(false);
 const inventarioRegular = ref(0);
 const inventarioDulce = ref(0);
 
-function recalcularLinea(linea) {
-  const gramos = gramosReceta(porId(linea.recetaId), Number(linea.cantidad) || 0, linea.base);
-  linea.mmRegular = Math.round(gramos.regular);
-  linea.mmDulce = Math.round(gramos.dulce);
-  linea.tocado = false;
+function ponerLinea(indice, linea) {
+  lineas.value[indice] = linea;
 }
 
-function cambiarPan(linea, evento) {
-  linea.recetaId = evento.target.value;
-  recalcularLinea(linea);
+function recetaDeLinea(linea) {
+  return porId(linea.recetaId);
 }
 
-function cambiarCantidad(linea, evento) {
-  linea.cantidad = Number(evento.target.value) || 0;
-  if (!linea.tocado) recalcularLinea(linea);
+function elegirPanLinea(indice, evento) {
+  const linea = lineas.value[indice];
+  ponerLinea(indice, elegirReceta(porId(evento.target.value), linea));
 }
 
-function cambiarBase(linea, evento) {
-  linea.base = evento.target.value;
-  if (!linea.tocado) recalcularLinea(linea);
+function cambiarCantidadLinea(indice, evento) {
+  const linea = lineas.value[indice];
+  ponerLinea(
+    indice,
+    cambiarCantidad(recetaDeLinea(linea), linea, Number(evento.target.value) || 0),
+  );
 }
 
-function marcarTocado(linea) {
-  linea.tocado = true;
+function cambiarBaseLinea(indice, evento) {
+  const linea = lineas.value[indice];
+  ponerLinea(indice, cambiarBase(recetaDeLinea(linea), linea, evento.target.value));
+}
+
+function cambiarHarinaLinea(indice, evento) {
+  const linea = lineas.value[indice];
+  ponerLinea(
+    indice,
+    cambiarHarinaTotal(recetaDeLinea(linea), linea, Number(evento.target.value)),
+  );
+}
+
+function cambiarHidratacionLinea(indice, evento) {
+  ponerLinea(indice, cambiarHidratacion(lineas.value[indice], Number(evento.target.value)));
+}
+
+function cambiarMmLinea(indice, tipo, evento) {
+  ponerLinea(
+    indice,
+    cambiarMm(lineas.value[indice], tipo, Number(evento.target.value) || 0),
+  );
+}
+
+function intercambiarMmLinea(indice) {
+  ponerLinea(indice, intercambiarMm(lineas.value[indice]));
 }
 
 function agregarLinea() {
-  lineas.value.push(nuevaLinea("shokupan", 1));
+  lineas.value.push(lineaDeReceta(porId("shokupan"), 1));
 }
 
 function quitarLinea(indice) {
   lineas.value.splice(indice, 1);
 }
 
-const tanda = computed(() =>
-  calcularTanda(
-    lineas.value.map((linea) => ({
-      recetaId: linea.recetaId,
-      cantidad: Number(linea.cantidad),
-      base: linea.base,
-      mm: {
-        regular: Number(linea.mmRegular) || 0,
-        dulce: Number(linea.mmDulce) || 0,
-      },
-    })),
-    catalogo,
-  ),
-);
+function harinaTotalLinea(linea) {
+  const receta = recetaDeLinea(linea);
+  return redondear2(harinaDeLinea(receta, linea.cantidad, linea.base, linea.harinaBase));
+}
+
+const tanda = computed(() => calcularTanda(lineas.value, catalogo));
 
 const balance = computed(() => {
   if (!conInventario.value || !tanda.value.ok) return null;
@@ -150,31 +139,72 @@ const balance = computed(() => {
       <div class="card">
         <label class="campo">
           <span>Pan</span>
-          <select v-model="panId">
+          <select :value="panLinea.recetaId" @change="cambiarRecetaPan">
             <option v-for="r in recetas" :key="r.id" :value="r.id">{{ r.nombre }}</option>
           </select>
         </label>
 
         <label class="campo">
           <span>Cantidad</span>
-          <input type="number" min="0" step="1" inputmode="numeric" v-model.number="panCantidad" />
+          <input
+            type="number"
+            min="0"
+            step="1"
+            inputmode="numeric"
+            :value="panLinea.cantidad"
+            @input="panLinea = cambiarCantidad(pan, panLinea, Number($event.target.value) || 0)"
+          />
         </label>
 
         <div class="campo">
           <span>Se pide en</span>
           <div class="medida">
-            <button :class="{ activo: panBase === 'unidades' }" @click="panBase = 'unidades'">
+            <button
+              :class="{ activo: panLinea.base === 'unidades' }"
+              @click="panLinea = cambiarBase(pan, panLinea, 'unidades')"
+            >
               {{ pan.unidad.plural }}
             </button>
-            <button :class="{ activo: panBase === 'piezas' }" @click="panBase = 'piezas'">
+            <button
+              :class="{ activo: panLinea.base === 'piezas' }"
+              @click="panLinea = cambiarBase(pan, panLinea, 'piezas')"
+            >
               {{ pan.pieza.plural }}
             </button>
           </div>
         </div>
 
+        <label class="campo">
+          <span>Harina total (g)</span>
+          <input
+            type="number"
+            min="0"
+            step="1"
+            inputmode="numeric"
+            :value="
+              redondear2(
+                harinaDeLinea(pan, panLinea.cantidad, panLinea.base, panLinea.harinaBase),
+              )
+            "
+            @input="cambiarHarinaPan"
+          />
+        </label>
+
+        <label class="campo">
+          <span>Hidratación (%)</span>
+          <input
+            type="number"
+            min="0"
+            step="0.1"
+            inputmode="decimal"
+            :value="panLinea.hidratacionPct"
+            @input="cambiarHidratacionPan"
+          />
+        </label>
+
         <div class="campo">
           <span>Masa madre (g)</span>
-          <div class="gramos">
+          <div class="gramos con-cambio">
             <label class="campo">
               <span>Regular</span>
               <input
@@ -182,10 +212,19 @@ const balance = computed(() => {
                 min="0"
                 step="1"
                 inputmode="numeric"
-                v-model.number="panMmRegular"
-                @input="panMmTocado = true"
+                :value="panLinea.mm.regular"
+                @input="cambiarMmPan('regular', $event)"
               />
             </label>
+            <button
+              type="button"
+              class="boton cambio"
+              aria-label="Intercambiar masa madre regular y dulce"
+              title="Intercambiar regular y dulce"
+              @click="panLinea = intercambiarMm(panLinea)"
+            >
+              ⇄
+            </button>
             <label class="campo">
               <span>Dulce</span>
               <input
@@ -193,17 +232,18 @@ const balance = computed(() => {
                 min="0"
                 step="1"
                 inputmode="numeric"
-                v-model.number="panMmDulce"
-                @input="panMmTocado = true"
+                :value="panLinea.mm.dulce"
+                @input="cambiarMmPan('dulce', $event)"
               />
             </label>
           </div>
         </div>
 
         <p class="muted">
-          Deje un tipo en cero para usar sólo el otro. Los gramos mandan: el porcentaje de masa madre
-          se calcula solo. Cada {{ pan.unidad.singular }} pesa unos {{ pan.pesoFinalReferencia }} g al
-          final y lleva {{ pan.piezasPorUnidad }}
+          La harina total y la hidratación definen la receta; los gramos de masa madre se descuentan
+          de esos totales. Deje un tipo en cero para usar sólo el otro. Cada
+          {{ pan.unidad.singular }} pesa unos {{ pan.pesoFinalReferencia }} g al final y lleva
+          {{ pan.piezasPorUnidad }}
           {{ pan.piezasPorUnidad === 1 ? pan.pieza.singular : pan.pieza.plural }}.
         </p>
       </div>
@@ -218,9 +258,9 @@ const balance = computed(() => {
         <div class="linea" v-for="(linea, indice) in lineas" :key="indice">
           <div class="fila con-quitar">
             <select
-              v-model="linea.recetaId"
+              :value="linea.recetaId"
               aria-label="Pan"
-              @change="cambiarPan(linea, $event)"
+              @change="elegirPanLinea(indice, $event)"
             >
               <option v-for="r in recetas" :key="r.id" :value="r.id">{{ r.nombre }}</option>
             </select>
@@ -233,11 +273,15 @@ const balance = computed(() => {
               min="0"
               step="1"
               inputmode="numeric"
-              v-model.number="linea.cantidad"
+              :value="linea.cantidad"
               aria-label="Cantidad"
-              @change="cambiarCantidad(linea, $event)"
+              @input="cambiarCantidadLinea(indice, $event)"
             />
-            <select v-model="linea.base" aria-label="Medida" @change="cambiarBase(linea, $event)">
+            <select
+              :value="linea.base"
+              aria-label="Medida"
+              @change="cambiarBaseLinea(indice, $event)"
+            >
               <option value="unidades">Unidades</option>
               <option value="piezas">Piezas</option>
             </select>
@@ -245,27 +289,64 @@ const balance = computed(() => {
 
           <div class="fila dos">
             <label class="campo">
-              <span>MM regular (g)</span>
+              <span>Harina total (g)</span>
               <input
                 type="number"
                 min="0"
                 step="1"
                 inputmode="numeric"
-                v-model.number="linea.mmRegular"
-                @input="marcarTocado(linea)"
+                :value="harinaTotalLinea(linea)"
+                @input="cambiarHarinaLinea(indice, $event)"
               />
             </label>
             <label class="campo">
-              <span>MM dulce (g)</span>
+              <span>Hidratación (%)</span>
               <input
                 type="number"
                 min="0"
-                step="1"
-                inputmode="numeric"
-                v-model.number="linea.mmDulce"
-                @input="marcarTocado(linea)"
+                step="0.1"
+                inputmode="decimal"
+                :value="linea.hidratacionPct"
+                @input="cambiarHidratacionLinea(indice, $event)"
               />
             </label>
+          </div>
+
+          <div class="campo">
+            <span>Masa madre (g)</span>
+            <div class="gramos con-cambio">
+              <label class="campo">
+                <span>Regular</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  inputmode="numeric"
+                  :value="linea.mm.regular"
+                  @input="cambiarMmLinea(indice, 'regular', $event)"
+                />
+              </label>
+              <button
+                type="button"
+                class="boton cambio"
+                aria-label="Intercambiar masa madre regular y dulce"
+                title="Intercambiar regular y dulce"
+                @click="intercambiarMmLinea(indice)"
+              >
+                ⇄
+              </button>
+              <label class="campo">
+                <span>Dulce</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  inputmode="numeric"
+                  :value="linea.mm.dulce"
+                  @input="cambiarMmLinea(indice, 'dulce', $event)"
+                />
+              </label>
+            </div>
           </div>
         </div>
 

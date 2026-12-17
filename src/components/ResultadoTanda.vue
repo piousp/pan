@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { formatearGramos as g, formatearNumero as n } from "../formato.js";
 import DetallePan from "./DetallePan.vue";
+import ResumenPan from "./ResumenPan.vue";
 import StatsPan from "./StatsPan.vue";
 
 const props = defineProps({
@@ -78,6 +79,7 @@ const totalMM = computed(() => ({
       <section class="pan-bloque" v-for="p in valor.panes" :key="p.receta.id">
         <h3>{{ p.receta.nombre }}</h3>
         <StatsPan :valor="p.valor" :receta="p.receta" />
+        <ResumenPan :valor="p.valor" :receta="p.receta" />
         <DetallePan
           :valor="p.valor"
           :receta="p.receta"

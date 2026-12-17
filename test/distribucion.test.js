@@ -22,3 +22,9 @@ test("el HTML trae viewport y monta la app", () => {
   assert.match(html, /name="viewport"/);
   assert.match(html, /id="app"/);
 });
+
+test("el HTML publicado trae los campos nuevos", () => {
+  assert.match(html, /Harina total/);
+  assert.match(html, /Hidratación/);
+  assert.match(html, /Intercambiar/);
+});

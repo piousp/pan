@@ -2,108 +2,248 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  calcularUnidades,
-  calcularConMM,
-  calcularPorPiezas,
+  calcularPan,
   calcularTanda,
   compararInventario,
-  porcentajeMasa,
+  masaMadrePorDefecto,
+  harinaDeLinea,
+  harinaBaseDesdeTotal,
 } from "../src/calculo.js";
+import { lineaDeReceta, cambiarHidratacion } from "../src/linea.js";
 
 const catalogo = JSON.parse(readFileSync(new URL("../src/recetas.json", import.meta.url)));
-const { masasMadres } = catalogo;
 const receta = (id) => catalogo.recetas.find((r) => r.id === id);
 const cerca = (a, b, tolerancia = 0.01) =>
   assert.ok(Math.abs(a - b) <= tolerancia, `${a} no está cerca de ${b}`);
 
-test("el shokupan de un pullman da 1460 g de masa con su masa madre de partida", () => {
-  const r = receta("shokupan");
-  const mp = r.mmPct / 100;
-  const resultado = calcularUnidades(r, masasMadres, 1);
-  assert.equal(resultado.ok, true);
-  const v = resultado.valor;
+function lineaConMm(id, mm, extra = {}) {
+  const r = receta(id);
+  return {
+    recetaId: id,
+    cantidad: 1,
+    base: "unidades",
+    harinaBase: r.harinaTotal,
+    hidratacionPct: r.hidratacionPct,
+    mm,
+    ...extra,
+  };
+}
 
-  const harinaTotal = 1460 / (1 + 0.834 + (mp * 130) / 230);
-  const harinaIntegral = (mp * harinaTotal) / 2.3;
+function fila(valor, id) {
+  return valor.pesaje.find((f) => f.id === id);
+}
 
-  cerca(v.masaTotal, 1460);
-  cerca(v.harinaTotal, harinaTotal);
-  cerca(v.liquidoTotal, 0.594 * harinaTotal + harinaIntegral);
-  cerca(v.harinaFuerte, harinaTotal - harinaIntegral);
-  cerca(v.hidratacionPct, (v.liquidoTotal / harinaTotal) * 100);
-
-  const [dulce] = v.masaMadre;
-  assert.equal(dulce.tipo, "dulce");
-  cerca(dulce.masa, mp * harinaTotal);
-  cerca(dulce.harina, harinaIntegral);
-  cerca(dulce.liquido, harinaIntegral);
-  cerca(dulce.azucar, harinaIntegral * 0.3);
-});
-
-test("dos coreanos son 240 g de masa en dos bollos de 120 con su relleno", () => {
-  const resultado = calcularUnidades(receta("coreano"), masasMadres, 2);
-  assert.equal(resultado.ok, true);
-  const v = resultado.valor;
-
-  cerca(v.masaTotal, 240);
-  assert.equal(v.piezas.total, 2);
-  cerca(v.piezas.gramosPorPieza, 120);
-
-  const crema = v.componentes.find((c) => c.id === "cremaQueso");
-  const ajo = v.componentes.find((c) => c.id === "mantequillaAjo");
-  cerca(crema.cantidad, 70);
-  cerca(ajo.cantidad, 56);
-});
-
-test("un paquete de bonetes sale en doce bolitas iguales", () => {
-  const resultado = calcularUnidades(receta("bonetes"), masasMadres, 1);
-  assert.equal(resultado.ok, true);
-  const v = resultado.valor;
-
-  cerca(v.masaTotal, 792);
-  assert.equal(v.piezas.total, 12);
-  cerca(v.piezas.gramosPorPieza, 66);
-  cerca(v.piezas.total * v.piezas.gramosPorPieza, v.masaTotal);
-});
-
-test("dos manitas son diez deditos de 55 g de masa", () => {
-  const resultado = calcularUnidades(receta("manitas"), masasMadres, 2);
-  assert.equal(resultado.ok, true);
-  const v = resultado.valor;
-
-  cerca(v.masaTotal, 550);
-  assert.equal(v.piezas.total, 10);
-  cerca(v.piezas.gramosPorPieza, 55);
-});
-
-test("el pan francés conserva su masa y su porcentaje de partida", () => {
+test("la harina, el líquido, la hidratación y la sal no cambian con los gramos de masa madre", () => {
   const r = receta("frances");
-  const mp = r.mmPct / 100;
-  const resultado = calcularUnidades(r, masasMadres, 1);
+  const con30 = calcularPan(r, catalogo, lineaConMm("frances", { regular: 30, dulce: 0 }));
+  const con250 = calcularPan(r, catalogo, lineaConMm("frances", { regular: 250, dulce: 0 }));
+  assert.equal(con30.ok, true);
+  assert.equal(con250.ok, true);
+
+  for (const valor of [con30.valor, con250.valor]) {
+    cerca(valor.harinaTotal, 400);
+    cerca(valor.liquidoTotal, 280);
+    cerca(valor.hidratacionPct, 70);
+    cerca(fila(valor, "sal").cantidad, 8);
+  }
+  cerca(con30.valor.harinaFuerte, 385);
+  cerca(con250.valor.harinaFuerte, 275);
+});
+
+test("el pan francés descuenta de la harina y del agua lo que trae la masa madre", () => {
+  const resultado = calcularPan(
+    receta("frances"),
+    catalogo,
+    lineaConMm("frances", { regular: 150, dulce: 0 }),
+  );
   assert.equal(resultado.ok, true);
   const v = resultado.valor;
 
-  const harinaTotal = 696 / (1 + 0.64 + mp * 0.5);
-  cerca(v.harinaTotal, harinaTotal);
-  cerca(v.harinaFuerte, harinaTotal - (mp * harinaTotal) / 2);
-  cerca(v.masaTotal, 696);
-  cerca(v.masaMadre[0].masa, mp * harinaTotal);
-  cerca(v.liquidoTotal, 0.62 * harinaTotal + (mp * harinaTotal) / 2);
+  const harina = fila(v, "harinaFuerte");
+  cerca(harina.cantidad, 325);
+  cerca(harina.total, 400);
+  cerca(harina.pctPanadero, 100);
+
+  const agua = fila(v, "agua");
+  cerca(agua.cantidad, 205);
+  cerca(agua.total, 280);
+  cerca(agua.pctPanadero, 70);
+
+  const sal = fila(v, "sal");
+  cerca(sal.cantidad, 8);
+  cerca(sal.total, 8);
+  cerca(sal.pctPanadero, 2);
 });
 
-test("seis bollos de hamburguesa son un paquete completo", () => {
-  const porPiezas = calcularPorPiezas(receta("hamburguesa"), masasMadres, 6);
-  const porUnidad = calcularUnidades(receta("hamburguesa"), masasMadres, 1);
-  assert.equal(porPiezas.ok, true);
-  assert.equal(porUnidad.ok, true);
+test("el reparto entre dos líquidos de balance es proporcional a lo declarado", () => {
+  const resultado = calcularPan(
+    receta("hamburguesa"),
+    catalogo,
+    lineaConMm("hamburguesa", { regular: 89, dulce: 0 }),
+  );
+  assert.equal(resultado.ok, true);
+  const v = resultado.valor;
 
-  cerca(porPiezas.valor.masaTotal, porUnidad.valor.masaTotal);
-  cerca(porPiezas.valor.harinaTotal, porUnidad.valor.harinaTotal);
-  assert.equal(porPiezas.valor.piezas.total, 6);
+  cerca(fila(v, "leche").cantidad, 71, 0.1);
+  cerca(fila(v, "agua").cantidad, 71, 0.1);
+});
+
+test("la masa madre dulce aporta azúcar y un líquido que la receta no declara", () => {
+  const resultado = calcularPan(
+    receta("shokupan"),
+    catalogo,
+    lineaConMm("shokupan", { regular: 0, dulce: 188 }),
+  );
+  assert.equal(resultado.ok, true);
+  const v = resultado.valor;
+
+  const leche = fila(v, "leche");
+  assert.ok(leche, "falta la fila de leche de la masa madre");
+  cerca(leche.cantidad, 0);
+  cerca(leche.total, 81.7, 0.2);
+  cerca(leche.pctPanadero, 10.9, 0.1);
+
+  cerca(fila(v, "azucar").total, 62, 0.2);
+  cerca(fila(v, "agua").pctPanadero + leche.pctPanadero, 68, 0.1);
+});
+
+test("el huevo aporta su agua a la hidratación y su masa entera a la masa cruda", () => {
+  const resultado = calcularPan(
+    receta("brioche"),
+    catalogo,
+    lineaConMm("brioche", { regular: 0, dulce: 100 }),
+  );
+  assert.equal(resultado.ok, true);
+  const v = resultado.valor;
+
+  cerca(v.liquidoTotal, 216);
+  cerca(fila(v, "leche").cantidad, 20.1, 0.1);
+  cerca(v.masaTotal, 897.4, 0.2);
+});
+
+test("el aceite no cuenta como hidratación", () => {
+  const resultado = calcularPan(
+    receta("focaccia"),
+    catalogo,
+    lineaConMm("focaccia", { regular: 75, dulce: 0 }),
+  );
+  assert.equal(resultado.ok, true);
+  const v = resultado.valor;
+
+  cerca(fila(v, "agua").cantidad, 202.5);
+  cerca(fila(v, "agua").total, 240);
+  cerca(fila(v, "agua").pctPanadero, 80);
+
+  const aceite = fila(v, "aceite");
+  cerca(aceite.cantidad, 12);
+  cerca(aceite.total, 12);
+  cerca(aceite.pctPanadero, 4);
+});
+
+test("la miel del catálogo aporta su agua a la hidratación", () => {
+  const recetaMiel = {
+    id: "prueba",
+    piezasPorUnidad: 1,
+    harinaTotal: 100,
+    hidratacionPct: 50,
+    mmPct: 25,
+    mezclaMm: { regular: 1, dulce: 0 },
+    anadidos: [
+      { id: "agua", pct: 50, liquido: true },
+      { id: "miel", pct: 20 },
+    ],
+    componentes: [],
+  };
+  const resultado = calcularPan(recetaMiel, catalogo, {
+    cantidad: 1,
+    base: "unidades",
+    harinaBase: 100,
+    hidratacionPct: 50,
+    mm: { regular: 0, dulce: 0 },
+  });
+  assert.equal(resultado.ok, true);
+  cerca(fila(resultado.valor, "agua").cantidad, 50 - 20 * 0.171);
+  cerca(catalogo.ingredientes.miel.aporteAguaPct, 17.1);
+});
+
+test("una hidratación por debajo del líquido de los fijos se rechaza", () => {
+  const resultado = calcularPan(
+    receta("brioche"),
+    catalogo,
+    lineaConMm("brioche", { regular: 0, dulce: 100 }, { hidratacionPct: 30 }),
+  );
+  assert.equal(resultado.ok, false);
+  assert.equal(resultado.errores[0].campo, "hidratacionPct");
+});
+
+test("una masa madre con más harina que la harina total se rechaza", () => {
+  const resultado = calcularPan(
+    receta("frances"),
+    catalogo,
+    lineaConMm("frances", { regular: 0, dulce: 1000 }),
+  );
+  assert.equal(resultado.ok, false);
+  assert.equal(resultado.errores[0].campo, "masaMadre");
+});
+
+test("sin masa madre la receta se calcula igual", () => {
+  const resultado = calcularPan(
+    receta("frances"),
+    catalogo,
+    lineaConMm("frances", { regular: 0, dulce: 0 }),
+  );
+  assert.equal(resultado.ok, true);
+  cerca(resultado.valor.harinaFuerte, 400);
+  cerca(fila(resultado.valor, "agua").cantidad, 280);
+  assert.equal(resultado.valor.masaMadre.length, 0);
+});
+
+test("el karee-pan sale en bollos de 120 g con huevo y masa madre dulce", () => {
+  const resultado = calcularPan(
+    receta("karee"),
+    catalogo,
+    lineaConMm("karee", { regular: 0, dulce: 16 }),
+  );
+  assert.equal(resultado.ok, true);
+  const v = resultado.valor;
+
+  cerca(v.masaTotal, 120, 0.1);
+  cerca(v.piezas.gramosPorPieza, 120, 0.1);
+  cerca(fila(v, "huevo").cantidad, 16.1, 0.1);
+  cerca(fila(v, "huevo").pctPanadero, 25, 0.1);
+});
+
+test("el coreano sube a 140 g por bollo", () => {
+  const resultado = calcularPan(
+    receta("coreano"),
+    catalogo,
+    lineaConMm("coreano", { regular: 0, dulce: 18 }),
+  );
+  assert.equal(resultado.ok, true);
+  cerca(resultado.valor.masaTotal, 140, 0.1);
+  cerca(resultado.valor.piezas.gramosPorPieza, 140, 0.1);
+});
+
+test("pedir por piezas escala la harina por piezasPorUnidad", () => {
+  const resultado = calcularPan(
+    receta("bonetes"),
+    catalogo,
+    lineaConMm("bonetes", { regular: 0, dulce: 50 }, { cantidad: 6, base: "piezas" }),
+  );
+  assert.equal(resultado.ok, true);
+  const v = resultado.valor;
+
+  cerca(v.harinaTotal, 202.4, 0.1);
+  assert.equal(v.piezas.total, 6);
+  cerca(v.piezas.gramosPorPieza, 66, 0.5);
 });
 
 test("el khachapuri escala el queso y el huevo entero por bote", () => {
-  const resultado = calcularUnidades(receta("khachapuri"), masasMadres, 2);
+  const resultado = calcularPan(
+    receta("khachapuri"),
+    catalogo,
+    lineaConMm("khachapuri", { regular: 74, dulce: 0 }, { cantidad: 2 }),
+  );
   assert.equal(resultado.ok, true);
   const componentes = Object.fromEntries(resultado.valor.componentes.map((c) => [c.id, c]));
 
@@ -114,118 +254,77 @@ test("el khachapuri escala el queso y el huevo entero por bote", () => {
   cerca(componentes.mantequilla.cantidad, 20);
 });
 
-test("el aceite de bandeja de la focaccia no entra en el porcentaje de masa", () => {
-  const resultado = calcularUnidades(receta("focaccia"), masasMadres, 2);
+test("el aceite de bandeja se escala por piezas y no entra en la masa", () => {
+  const resultado = calcularPan(
+    receta("focaccia"),
+    catalogo,
+    lineaConMm("focaccia", { regular: 150, dulce: 0 }, { cantidad: 2 }),
+  );
   assert.equal(resultado.ok, true);
   const v = resultado.valor;
 
-  cerca(v.harinaTotal, (2 * 693) / porcentajeMasa(receta("focaccia"), masasMadres));
   const aceite = v.componentes.find((c) => c.id === "aceiteBandeja");
   cerca(aceite.cantidad, 74);
+  cerca(v.masaTotal, 1119, 0.5);
 });
 
-test("la mezcla 50/50 reparte la masa madre entre los dos tipos", () => {
-  const r = receta("shokupan");
-  const mp = r.mmPct / 100;
-  const resultado = calcularUnidades(r, masasMadres, 1, { regular: 0.5, dulce: 0.5 });
-  assert.equal(resultado.ok, true);
-  const v = resultado.valor;
-  assert.equal(v.masaMadre.length, 2);
+test("cantidad no positiva y harina cero se rechazan", () => {
+  const porCantidad = calcularPan(
+    receta("frances"),
+    catalogo,
+    lineaConMm("frances", { regular: 100, dulce: 0 }, { cantidad: 0 }),
+  );
+  assert.equal(porCantidad.ok, false);
+  assert.equal(porCantidad.errores[0].campo, "cantidad");
 
-  const total = v.masaMadre.reduce((t, d) => t + d.masa, 0);
-  cerca(total, mp * v.harinaTotal);
-  for (const d of v.masaMadre) cerca(d.masa, (mp * v.harinaTotal) / 2);
+  const porHarina = calcularPan(
+    receta("frances"),
+    catalogo,
+    lineaConMm("frances", { regular: 100, dulce: 0 }, { harinaBase: 0 }),
+  );
+  assert.equal(porHarina.ok, false);
+  assert.equal(porHarina.errores[0].campo, "harinaTotal");
 });
 
-test("la masa madre entra por gramos y el porcentaje sale del cálculo", () => {
-  const resultado = calcularConMM(receta("shokupan"), masasMadres, 1, "unidades", {
-    regular: 0,
-    dulce: 120,
-  });
-  assert.equal(resultado.ok, true);
-  const v = resultado.valor;
-
-  const harinaMM = 120 / 2.3;
-  const harinaTotal = (1460 - (120 - harinaMM)) / 1.834;
-  cerca(v.masaTotal, 1460);
-  cerca(v.harinaTotal, harinaTotal);
-  cerca(v.harinaFuerte, harinaTotal - harinaMM);
-  cerca(v.masaMadrePct, (120 / harinaTotal) * 100);
+test("la harina de la línea escala con la cantidad y con las piezas", () => {
+  cerca(harinaDeLinea(receta("hamburguesa"), 2, "unidades", 355.3), 710.6);
+  cerca(harinaDeLinea(receta("bonetes"), 6, "piezas", 404.8), 202.4);
 });
 
-test("la masa madre de partida da el porcentaje de la receta", () => {
-  const r = receta("shokupan");
-  const porDefecto = calcularUnidades(r, masasMadres, 1);
-  const dulce = Math.round(porDefecto.valor.masaMadre[0].masa);
-  const resultado = calcularConMM(r, masasMadres, 1, "unidades", { regular: 0, dulce });
-  assert.equal(resultado.ok, true);
-
-  cerca(resultado.valor.masaMadrePct, r.mmPct, 0.2);
-  cerca(resultado.valor.masaTotal, 1460);
+test("editar la harina total devuelve la harina por unidad", () => {
+  cerca(harinaBaseDesdeTotal(receta("bonetes"), 6, "piezas", 202.4), 404.8);
+  cerca(harinaBaseDesdeTotal(receta("hamburguesa"), 2, "unidades", 710.6), 355.3);
+  assert.equal(harinaBaseDesdeTotal(receta("bonetes"), 0, "unidades", 200), null);
 });
 
-test("una mezcla de gramos reparte la masa madre entre los dos tipos", () => {
-  const resultado = calcularConMM(receta("shokupan"), masasMadres, 1, "unidades", {
-    regular: 60,
-    dulce: 60,
-  });
-  assert.equal(resultado.ok, true);
-  const v = resultado.valor;
-
-  cerca(v.masaTotal, 1460);
-  assert.equal(v.masaMadre.length, 2);
-  const total = v.masaMadre.reduce((t, d) => t + d.masa, 0);
-  cerca(total, 120);
-  cerca(v.masaMadrePct, (120 / v.harinaTotal) * 100);
+test("los gramos de masa madre por defecto son su porcentaje de la harina", () => {
+  assert.deepEqual(masaMadrePorDefecto(receta("frances"), 400), { regular: 100, dulce: 0 });
+  assert.deepEqual(masaMadrePorDefecto(receta("shokupan"), 750), { regular: 0, dulce: 188 });
 });
 
-test("una masa madre que no cabe en el pedido se rechaza", () => {
-  const resultado = calcularConMM(receta("coreano"), masasMadres, 1, "unidades", {
-    regular: 0,
-    dulce: 500,
-  });
-  assert.equal(resultado.ok, false);
-  assert.equal(resultado.errores[0].campo, "masaMadre");
-});
-
-test("cantidades no positivas se rechazan en unidades y en piezas", () => {
-  assert.equal(calcularUnidades(receta("coreano"), masasMadres, 0).ok, false);
-  assert.equal(calcularPorPiezas(receta("coreano"), masasMadres, -2).ok, false);
-});
-
-test("una mezcla que no suma uno se rechaza", () => {
-  const resultado = calcularUnidades(receta("shokupan"), masasMadres, 1, { regular: 0.5, dulce: 0.4 });
-  assert.equal(resultado.ok, false);
-  assert.equal(resultado.errores[0].campo, "mezcla");
-});
-
-test("el pedido típico consolida el pesaje y la masa madre por tipo", () => {
-  const mp = receta("shokupan").mmPct / 100;
+test("el pedido consolida el pesaje y la masa madre por tipo", () => {
   const resultado = calcularTanda(
     [
-      { recetaId: "coreano", cantidad: 2, base: "unidades" },
-      { recetaId: "shokupan", cantidad: 1, base: "unidades" },
-      { recetaId: "frances", cantidad: 1, base: "unidades" },
+      lineaDeReceta(receta("coreano"), 2),
+      lineaDeReceta(receta("shokupan"), 1),
+      lineaDeReceta(receta("frances"), 1),
     ],
     catalogo,
   );
   assert.equal(resultado.ok, true);
   const v = resultado.valor;
 
-  cerca(v.masaTotal, 240 + 1460 + 696);
-  assert.equal(v.panes.length, 3);
-
   const leche = v.compras.filter((c) => c.id === "leche");
   assert.equal(leche.length, 1);
-
-  const harinaCoreano = 240 / (1 + 0.828 + (mp * 130) / 230);
-  const harinaShokupan = 1460 / (1 + 0.834 + (mp * 130) / 230);
-  const harinaFrances = 696 / (1 + 0.64 + mp * 0.5);
+  cerca(leche[0].cantidad, 63.8, 0.1);
 
   const dulce = v.masaMadre.find((d) => d.tipo === "dulce");
   const regular = v.masaMadre.find((d) => d.tipo === "regular");
-  cerca(dulce.masa, mp * (harinaCoreano + harinaShokupan));
-  cerca(regular.masa, mp * harinaFrances);
+  cerca(dulce.masa, 224, 0.5);
+  cerca(regular.masa, 100, 0.5);
+  cerca(v.harinaTotal, 1292.2, 0.1);
+  cerca(v.masaTotal, 2432.6, 0.5);
+  assert.equal(v.piezas, 4);
 });
 
 test("una tanda vacía no devuelve un resultado neutro", () => {
@@ -234,30 +333,19 @@ test("una tanda vacía no devuelve un resultado neutro", () => {
   assert.equal(resultado.errores[0].campo, "lineas");
 });
 
-test("la tanda respeta los gramos de masa madre de cada línea", () => {
-  const resultado = calcularTanda(
-    [
-      {
-        recetaId: "shokupan",
-        cantidad: 1,
-        base: "unidades",
-        mm: { regular: 0, dulce: 120 },
-      },
-    ],
-    catalogo,
-  );
-  assert.equal(resultado.ok, true);
-  cerca(resultado.valor.masaTotal, 1460);
-  const dulce = resultado.valor.masaMadre.find((d) => d.tipo === "dulce");
-  cerca(dulce.masa, 120);
+test("una línea con hidratación imposible se rechaza con su número de línea", () => {
+  const brioche = cambiarHidratacion(lineaDeReceta(receta("brioche")), 20);
+  const resultado = calcularTanda([brioche], catalogo);
+  assert.equal(resultado.ok, false);
+  assert.equal(resultado.errores[0].campo, "lineas.0.hidratacionPct");
 });
 
 test("el faltante y el sobrante se calculan por separado", () => {
   const tanda = calcularTanda(
     [
-      { recetaId: "coreano", cantidad: 2, base: "unidades" },
-      { recetaId: "shokupan", cantidad: 1, base: "unidades" },
-      { recetaId: "frances", cantidad: 1, base: "unidades" },
+      lineaDeReceta(receta("coreano"), 2),
+      lineaDeReceta(receta("shokupan"), 1),
+      lineaDeReceta(receta("frances"), 1),
     ],
     catalogo,
   );
@@ -266,10 +354,8 @@ test("el faltante y el sobrante se calculan por separado", () => {
 
   const regular = balance.valor.find((b) => b.tipo === "regular");
   const dulce = balance.valor.find((b) => b.tipo === "dulce");
-  assert.ok(regular.requerida > 50);
   cerca(regular.faltante, regular.requerida - 50);
   cerca(regular.sobrante, 0);
-  assert.ok(dulce.requerida > 150);
   cerca(dulce.sobrante, 300 - dulce.requerida);
   cerca(dulce.faltante, 0);
 });

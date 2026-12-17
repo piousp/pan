@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from "vue";
-import { formatearCantidad, formatearGramos as g } from "../formato.js";
+import { formatearCantidad, formatearGramos as g, formatearNumero as n } from "../formato.js";
 
 const props = defineProps({
   valor: { type: Object, required: true },
@@ -18,6 +18,14 @@ function cantidadComponente(c) {
   const texto = formatearCantidad(c.cantidad, c.unidad);
   return c.unidad === "unidad" ? `${texto} u` : `${texto} g`;
 }
+
+function difiereTotal(item) {
+  return Math.round(item.total) !== Math.round(item.cantidad);
+}
+
+function porcentaje(valor) {
+  return `${n(valor, 1)}%`;
+}
 </script>
 
 <template>
@@ -26,14 +34,15 @@ function cantidadComponente(c) {
     <tr>
       <th>Ingrediente</th>
       <th class="num">Gramos</th>
+      <th class="num">% panadero</th>
     </tr>
-    <tr>
-      <td>Harina fuerte</td>
-      <td class="num">{{ g(valor.harinaFuerte) }}</td>
-    </tr>
-    <tr v-for="item in valor.ingredientes" :key="item.id">
+    <tr v-for="item in valor.pesaje" :key="item.id">
       <td>{{ nombre(item.id) }}</td>
-      <td class="num">{{ g(item.cantidad) }}</td>
+      <td class="num">
+        {{ g(item.cantidad)
+        }}<span v-if="difiereTotal(item)" class="peso-total"> ({{ g(item.total) }})</span>
+      </td>
+      <td class="num">{{ porcentaje(item.pctPanadero) }}</td>
     </tr>
   </table>
 

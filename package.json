@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test test/calculo.test.js test/formato.test.js",
+    "test": "node --test test/calculo.test.js test/linea.test.js test/formato.test.js",
     "test:dist": "node --test test/distribucion.test.js",
     "verificar": "npm test && npm run build && npm run test:dist",
     "build:pwa": "vite build --config vite.config.pwa.js"
